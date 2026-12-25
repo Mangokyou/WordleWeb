@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, it } from "vitest";
 import {Game} from "./game.js"
 import { MAX_ATTEMPTS } from "./constants.js";
-import { GameAlreadyFinishedError } from "./errors.js";
+import { GameAlreadyFinishedError, InvalidWordError } from "./errors.js";
 
 describe("Initialising Game Class", () => {
     let newGame: Game
@@ -180,4 +180,66 @@ describe("Submitting Guess", () => {
         
         expect(newGame.guesses).toStrictEqual(guessesBefore)
     })
+})
+
+
+describe("Normalizing words", () => {
+    let newGame: Game
+
+    it("Normalizes the solution on creation", () => {
+        newGame = Game.create("game-001", "  apple  ")
+        newGame.submitGuess("APPLE")
+
+        expect(newGame.status).toBe("won")
+    });
+
+    it("Rejects invalid solutions", () => {
+        expect(() => Game.create("game-001", "12345")).toThrow(InvalidWordError);
+    });
+
+    it("Normalizes submitted guesses", () => {
+        newGame = Game.create("game-001", "APPLE")
+        newGame.submitGuess("  crane  ")
+
+        expect(newGame.guesses).toStrictEqual([
+            {
+                word: "CRANE",
+                evaluations: [
+                    { letter: "C", status: "absent" },
+                    { letter: "R", status: "absent" },
+                    { letter: "A", status: "present" },
+                    { letter: "N", status: "absent" },
+                    { letter: "E", status: "correct" }
+                ]
+            }
+        ]);
+
+    });
+
+    it("Wins with a non-normalized guess", () => {
+        newGame = Game.create("game-001", "APPLE")
+        newGame.submitGuess(" aPpLe ")
+
+        expect(newGame.status).toBe("won")
+        expect(newGame.attemptsUsed).toBe(1)
+    });
+
+    it("Rejects invalid guesses without changing game state", () => {
+        newGame = Game.create("game-001", "APPLE")
+        newGame.submitGuess("CRANE")
+        const guessesBefore = newGame.guesses;
+
+        expect(() => newGame.submitGuess("12345")).toThrow(InvalidWordError)
+        expect(newGame.status).toBe("running")
+        expect(newGame.attemptsUsed).toBe(1)
+        expect(newGame.remainingAttempts).toBe(MAX_ATTEMPTS - 1)
+        expect(newGame.guesses).toStrictEqual(guessesBefore)
+    });
+
+    it("Prioritizes finished game validation", () => {
+        newGame = Game.create("game-001", "APPLE")
+        newGame.submitGuess("APPLE")
+        expect(() => newGame.submitGuess("12345")).toThrow(GameAlreadyFinishedError)
+    });
+
 })

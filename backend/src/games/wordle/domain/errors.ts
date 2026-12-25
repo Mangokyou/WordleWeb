@@ -5,3 +5,12 @@ export class GameAlreadyFinishedError extends Error {
         this.name = "GameAlreadyFinishedError"
     }
 }
+
+
+export class InvalidWordError extends Error {
+    constructor (message: string) {
+        super(message);
+
+        this.name = "InvalidWordError"
+    }
+}

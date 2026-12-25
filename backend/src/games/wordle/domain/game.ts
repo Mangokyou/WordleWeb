@@ -1,7 +1,8 @@
 import type { GameStatus, Guess } from "./types.js";
 import { MAX_ATTEMPTS } from "./constants.js";
 import { evaluateGuess } from "./evaluate-guess.js";
-import { GameAlreadyFinishedError } from "./errors.js";
+import { GameAlreadyFinishedError} from "./errors.js";
+import { normalizeAndValidateWord } from "./word.js";
 
 export class Game {
     readonly #id : string;
@@ -17,7 +18,8 @@ export class Game {
     }
 
     public static create(id: string, solution: string): Game {
-        return new Game(id,solution);
+        const normalizedSolution = normalizeAndValidateWord(solution);
+        return new Game(id,normalizedSolution);
     }
 
     get id(): string {
@@ -39,6 +41,21 @@ export class Game {
     get remainingAttempts(): number {
         return MAX_ATTEMPTS - this.attemptsUsed;
     }
+    
+    /**
+     * Submits a guess to the game and updates its state.
+     *
+     * The submitted word is normalized and validated before
+     * evaluation. Invalid guesses do not consume an attempt
+     * or modify the game state.
+     *
+     * Exact word matches take priority over exhausting the
+     * remaining attempts, allowing a win on the final attempt.
+     *
+     * @param word - The word submitted by the player.
+     * @throws {GameAlreadyFinishedError} If the game has already ended.
+     * @throws {InvalidWordError} If the word has an invalid format.
+     */
 
     submitGuess(word: string): void {
 
@@ -46,14 +63,16 @@ export class Game {
             throw new GameAlreadyFinishedError();
         }
 
-        const evaluations = evaluateGuess(this.#solution, word)
+        const normalizedWord = normalizeAndValidateWord(word);
+
+        const evaluations = evaluateGuess(this.#solution, normalizedWord)
 
         this.#guesses.push({
-            word,
+            word: normalizedWord,
             evaluations
         });
         
-        if (word === this.#solution){
+        if (normalizedWord === this.#solution){
             this.#status = "won";
             return;
         }
