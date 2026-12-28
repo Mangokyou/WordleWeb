@@ -10,3 +10,9 @@ export type Guess = {
     readonly word: string;
     readonly evaluations: readonly LetterEvaluation[]
 };
+
+export type GameSnapshot = {
+    readonly id: string;
+    readonly solution: string;
+    readonly guesses: readonly string[];
+}

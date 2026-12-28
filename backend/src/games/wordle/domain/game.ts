@@ -1,4 +1,4 @@
-import type { GameStatus, Guess } from "./types.js";
+import type { GameStatus, Guess, GameSnapshot } from "./types.js";
 import { MAX_ATTEMPTS } from "./constants.js";
 import { evaluateGuess } from "./evaluate-guess.js";
 import { GameAlreadyFinishedError} from "./errors.js";
@@ -80,5 +80,54 @@ export class Game {
         if (this.remainingAttempts === 0){
             this.#status = "lost";
         }
+    }
+
+    /**
+     * Exports the minimal state required to reconstruct the game.
+     *
+     * The snapshot contains the secret solution and is intended
+     * for internal persistence only. It must not be exposed
+     * directly through public API responses.
+     *
+     * @returns An independent snapshot of the game state.
+     */
+
+    public toSnapshot(): GameSnapshot {
+        const guessedWords = this.#guesses.map(guess => guess.word)
+
+        return {
+            id: this.#id,
+            solution: this.#solution,
+            guesses: guessedWords
+        }
+    }
+
+    /**
+     * Reconstructs a game from a previously exported snapshot
+     * by replaying its recorded guesses in chronological order.
+     *
+     * The solution and guesses are normalized and validated using
+     * the current domain rules. Letter evaluations, game status,
+     * and attempt counters are reconstructed automatically.
+     *
+     * The restored game is independent of the provided snapshot.
+     * If reconstruction fails, no partially restored game is returned.
+     *
+     * @param snapshot - The structurally valid game snapshot to restore.
+     * @returns A new Game instance with the reconstructed state.
+     * @throws {InvalidWordError} If the solution or any processed guess
+     * has an invalid word format.
+     * @throws {GameAlreadyFinishedError} If the snapshot contains
+     * additional guesses after the game has ended.
+     */
+
+    public static restore(snapshot: GameSnapshot): Game {
+        const restoredGame = Game.create(snapshot.id, snapshot.solution)
+
+        for (const guess of snapshot.guesses) {
+            restoredGame.submitGuess(guess)
+        }
+
+        return restoredGame
     }
 }
