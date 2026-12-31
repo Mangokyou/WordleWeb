@@ -18,6 +18,7 @@
       "test": "npm run test --workspaces --if-present",
       "test:backend": "npm run test -w @wordleweb/backend",
       "test:backend:watch": "npm run test:watch -w @wordleweb/backend",
-      "typecheck": "npm run typecheck --workspaces --if-present"
+      "typecheck": "npm run typecheck --workspaces --if-present",
+      "start:backend": "npm run start -w @wordleweb/backend"
   }
 }
