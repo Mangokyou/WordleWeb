@@ -106,7 +106,14 @@ describe("HTTP application", () => {
 
 describe("POST /games", () => {
   let app: FastifyInstance;
-  app = buildApp();
+
+  beforeEach(() => {
+    app = buildApp();
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
 
   it("Returns 201 with only the generated game ID", async () => {
     const response = await app.inject({
@@ -130,5 +137,7 @@ describe("POST /games", () => {
     });
 
     expect(firstResponse.json().gameId).not.toBe(secondResponse.json().gameId);
+    expect(firstResponse.statusCode).toBe(201)
+    expect(secondResponse.statusCode).toBe(201)
   });
 });
