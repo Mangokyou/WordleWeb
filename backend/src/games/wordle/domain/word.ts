@@ -21,19 +21,17 @@ import { InvalidWordError } from "./errors.js";
  */
 
 export function normalizeAndValidateWord(word: string): string {
-    const trimmedWord = word.trim();
+  const trimmedWord = word.trim();
 
-    if (trimmedWord.length !== WORD_LENGTH ) {
-        throw new InvalidWordError(
-            `Word must contain exactly ${WORD_LENGTH} letters.`
-        );
-    }
-    
-    if (!ASCII_LETTER_PATTERN.test(trimmedWord)) {
-        throw new InvalidWordError(
-            `Word must contain only ASCII letters.`
-        );
-    }
+  if (trimmedWord.length !== WORD_LENGTH) {
+    throw new InvalidWordError(
+      `Word must contain exactly ${WORD_LENGTH} letters.`,
+    );
+  }
 
-    return trimmedWord.toUpperCase()
+  if (!ASCII_LETTER_PATTERN.test(trimmedWord)) {
+    throw new InvalidWordError(`Word must contain only ASCII letters.`);
+  }
+
+  return trimmedWord.toUpperCase();
 }
