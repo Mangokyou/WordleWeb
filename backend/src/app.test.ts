@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "./app.js";
+import { MAX_ATTEMPTS } from "./games/wordle/domain/constants.js";
 
 describe("HTTP application", () => {
   let app: FastifyInstance;
@@ -137,7 +138,49 @@ describe("POST /games", () => {
     });
 
     expect(firstResponse.json().gameId).not.toBe(secondResponse.json().gameId);
-    expect(firstResponse.statusCode).toBe(201)
-    expect(secondResponse.statusCode).toBe(201)
+    expect(firstResponse.statusCode).toBe(201);
+    expect(secondResponse.statusCode).toBe(201);
+  });
+});
+
+describe("GET /games/:gameId", () => {
+  let app: FastifyInstance;
+
+  beforeEach(() => {
+    app = buildApp();
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it("Returns 200 with the public state of a newly created game", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/games",
+    });
+
+    const gameState = await app.inject({
+      method: "GET",
+      url: `/games/${response.json().gameId}`,
+    });
+
+    expect(gameState.statusCode).toBe(200);
+    expect(gameState.json()).toStrictEqual({
+      gameId: response.json().gameId,
+      status: "running",
+      remainingAttempts: MAX_ATTEMPTS,
+      guesses: [],
+    });
+  });
+
+  it("Returns 404 for an unknown game ID", async () => {
+    const gameState = await app.inject({
+      method: "GET",
+      url: `/games/unknownId`,
+    });
+
+    expect(gameState.statusCode).toBe(404);
+    expect(gameState.json()).toStrictEqual({ message: "Game not found" });
   });
 });

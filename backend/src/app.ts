@@ -3,6 +3,9 @@ import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import { InMemoryGameRepository } from "./games/wordle/infrastructure/in-memory-game-repository.js";
 import { startGame } from "./games/wordle/application/start-game.js";
+import { getGame } from "./games/wordle/application/get-game.js";
+import type { GameState } from "./games/wordle/application/get-game.js";
+import { GameNotFoundError } from "./games/wordle/application/errors.js";
 
 type PracticeRoute = {
   Params: {
@@ -25,6 +28,16 @@ type CreateRoute = {
     201: {
       gameId: string;
     };
+  };
+};
+
+type GetRoute = {
+  Params: {
+    gameId: string;
+  };
+  Reply: {
+    200: GameState;
+    404: { message: string };
   };
 };
 
@@ -72,6 +85,20 @@ export function buildApp(enableLogging = false): FastifyInstance {
     const result = await startGame(memoryRepository, randomUUID(), "APPLE");
 
     reply.code(201).send(result);
+  });
+
+  app.get<GetRoute>("/games/:gameId", async (request, reply) => {
+    try {
+      const gameState = await getGame(memoryRepository, request.params.gameId);
+      reply.code(200).send( gameState );
+    } catch (error) {
+      if(error instanceof GameNotFoundError){
+        reply.code(404).send({ message: "Game not found" });
+        return
+      }
+
+      throw error;
+    }
   });
 
   return app;
