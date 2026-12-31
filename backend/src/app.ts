@@ -1,5 +1,8 @@
 import Fastify from "fastify";
 import type { FastifyInstance } from "fastify";
+import { randomUUID } from "node:crypto";
+import { InMemoryGameRepository } from "./games/wordle/infrastructure/in-memory-game-repository.js";
+import { startGame } from "./games/wordle/application/start-game.js";
 
 type PracticeRoute = {
   Params: {
@@ -17,6 +20,14 @@ type PracticeRoute = {
   };
 };
 
+type CreateRoute = {
+  Reply: {
+    201: {
+      gameId: string;
+    };
+  };
+};
+
 /**
  * Creates and configures a new Fastify application instance
  * without starting the HTTP server.
@@ -26,6 +37,8 @@ type PracticeRoute = {
  */
 
 export function buildApp(enableLogging = false): FastifyInstance {
+  const memoryRepository = new InMemoryGameRepository();
+
   const app = Fastify({
     logger: enableLogging,
   });
@@ -53,6 +66,12 @@ export function buildApp(enableLogging = false): FastifyInstance {
       includeHistory: includeHistory === "true",
     });
     return;
+  });
+
+  app.post<CreateRoute>("/games", async (_request, reply) => {
+    const result = await startGame(memoryRepository, randomUUID(), "APPLE");
+
+    reply.code(201).send(result);
   });
 
   return app;

@@ -103,3 +103,32 @@ describe("HTTP application", () => {
     });
   });
 });
+
+describe("POST /games", () => {
+  let app: FastifyInstance;
+  app = buildApp();
+
+  it("Returns 201 with only the generated game ID", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/games",
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toStrictEqual({ gameId: expect.any(String) });
+  });
+
+  it("Generates a different game ID for each request", async () => {
+    const firstResponse = await app.inject({
+      method: "POST",
+      url: "/games",
+    });
+
+    const secondResponse = await app.inject({
+      method: "POST",
+      url: "/games",
+    });
+
+    expect(firstResponse.json().gameId).not.toBe(secondResponse.json().gameId);
+  });
+});
